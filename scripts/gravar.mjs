@@ -1,6 +1,6 @@
 // Robô que grava as filas da Disney e da Universal (Orlando).
 // Roda a cada 15 minutos pelo GitHub Actions (.github/workflows/gravar-filas.yml) e salva em data/:
-//   latest.json     → fotografia mais recente (o site usa se a busca ao vivo falhar)
+//   latest.json     → fotografia mais recente, com brinquedos, shows e personagens (o site usa se a busca ao vivo falhar)
 //   raw/AAAA-MM-DD.csv → todas as leituras do dia (hora de Orlando), base para posts de "melhor horário"
 //   atracoes.json   → nome e parque de cada atração (o CSV guarda só o id)
 //   stats.json      → média de espera por atração, por meia hora, separando dia útil (u) e fim de semana (f)
@@ -49,9 +49,22 @@ const resultados = await Promise.allSettled(DESTINOS.map(buscar));
 const ok = resultados.filter(r => r.status === 'fulfilled').map(r => r.value);
 if (!ok.length) { console.error('Nenhum destino respondeu.'); process.exit(1); }
 
+// Mesmo formato que o site usa (função enxugar do index.html): brinquedos, shows e personagens
+const ehPersonagem = n => /\b(meet|character|santa)\b/i.test(n);
+function enxugar(x) {
+  const q = x.queue || {};
+  const base = { id: x.id, nome: x.name, parque: x.parkId, status: x.status, espera: q.STANDBY?.waitTime ?? null, single: q.SINGLE_RIDER?.waitTime ?? null, at: x.lastUpdated };
+  if (x.entityType !== 'SHOW') return { ...base, tipo: 'atracao' };
+  const st = (x.showtimes || []).filter(s => s.startTime && orlando(new Date(s.startTime)).data === o.data);
+  const ponto = s => !s.endTime || s.endTime === s.startTime;
+  return { ...base, tipo: ehPersonagem(x.name) ? 'personagem' : 'show',
+    sessoes: st.filter(s => s.type === 'Performance Time' || (s.type === 'Special Ticketed Event' && ponto(s))).map(s => s.startTime).sort(),
+    faixas: st.filter(s => (s.type === 'Operating' || s.type === 'Special Ticketed Event') && !ponto(s)).map(s => [s.startTime, s.endTime]),
+    evento: st.length > 0 && st.every(s => s.type === 'Special Ticketed Event') };
+}
 const itens = ok.flatMap(r => r.liveData || [])
-  .filter(x => x.entityType === 'ATTRACTION' && PARQUES.has(x.parkId))
-  .map(x => { const q = x.queue || {}; return { id: x.id, nome: x.name, parque: x.parkId, status: x.status, espera: q.STANDBY?.waitTime ?? null, single: q.SINGLE_RIDER?.waitTime ?? null, at: x.lastUpdated }; })
+  .filter(x => (x.entityType === 'ATTRACTION' || x.entityType === 'SHOW') && PARQUES.has(x.parkId))
+  .map(enxugar)
   .sort((a, b) => a.parque.localeCompare(b.parque) || a.nome.localeCompare(b.nome));
 const comFila = itens.filter(i => i.status === 'OPERATING' && typeof i.espera === 'number');
 

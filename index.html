@@ -11,13 +11,13 @@
 <style>
 /* VOICE: placa de tempo de espera na entrada do parque — direta, rápida de ler no sol
    IDEA: o "tip board" do parque, mas só com o que importa para você agora
-   PICTURE: o cartão "Vá agora" com o número da fila grande
+   PICTURE: o cartão "Vá agora" com o número da fila (ou o horário do show) grande
    COLOUR and TYPE: verde-água profundo + coral de destaque; Fredoka nos números, Inter no texto
-   LAYOUT: uma coluna para celular; Vá agora no topo, sua lista, depois todas as atrações */
+   LAYOUT: uma coluna para celular; Vá agora no topo, sua lista, depois tudo do parque */
 :root{color-scheme:light dark;
 --bg:light-dark(#eef4f3,#08171b);--card:light-dark(#ffffff,#10262c);--ink:light-dark(#0f2329,#e4f0ee);
 --mut:light-dark(#566d73,#8fa8ad);--line:light-dark(#d6e2e0,#1d3a41);--teal:#0b4f5c;--teal2:#0f6a7a;
---coral:#ff5a4e;--ok:light-dark(#0f7a47,#52d08e);--mid:light-dark(#8a6400,#e8c04f);--hi:light-dark(#b3261e,#ff8a80)}
+--coral:#ff5a4e;--ok:light-dark(#0f7a47,#52d08e);--mid:light-dark(#8a6400,#e8c04f);--hi:light-dark(#b3261e,#ff8a80);--show:light-dark(#5b3fa8,#b9a4ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -47,25 +47,31 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5
 .agora{display:grid;gap:10px}
 .go{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--coral);border-radius:16px;padding:14px}
 .go.top{background:var(--coral);color:#fff;border-color:var(--coral)}
+.go.show{border-left-color:var(--show)}
 .go b{font-size:18px;line-height:1.2}.go.top b{font-size:22px}
 .go small{grid-column:1/-1;color:var(--mut);font-size:14px}.go.top small{color:#fff;opacity:.92}
 .go .pq{display:block;font-size:13px;color:var(--mut)}.go.top .pq{color:#fff;opacity:.85}
+.go small .alerta{color:var(--hi);font-weight:600}.go.top small .alerta{color:#fff;text-decoration:underline}
 .big{font-size:34px;line-height:1;text-align:right;white-space:nowrap}.go.top .big{font-size:48px}
+.go.show .big{color:var(--show)}
+.go.show.top{background:#5b3fa8;border-color:#5b3fa8}.go.show.top .big{color:#fff}
 .big span{font-size:14px;font-family:Inter,sans-serif;font-weight:500;margin-left:3px}
 .go .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
 .go .acts button{min-height:40px;border-radius:20px;border:1.5px solid currentColor;background:transparent;color:inherit;padding:0 14px;font-size:14px}
 .aviso{background:light-dark(#fff4d6,#3a2f0b);border:1px solid light-dark(#f0d48a,#6b5714);border-radius:12px;padding:12px;margin-bottom:10px;font-size:15px}
 .vazio{color:var(--mut);font-size:15px;padding:6px 2px}
 .pqh{font-size:15px;font-weight:600;color:var(--teal2);margin:14px 0 6px}
+.pqh:first-child{margin-top:0}
 ul{list-style:none;margin:0;padding:0}
 .row{display:grid;grid-template-columns:40px minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .nm b{display:block;font-weight:500;font-size:15px;line-height:1.25}
 .row .nm small{display:block;color:var(--mut);font-size:13px}
 .row.done .nm b{text-decoration:line-through;opacity:.55}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;margin-right:4px;vertical-align:1px;background:light-dark(#ece7fb,#2a2347);color:var(--show)}
 .w{font-family:Fredoka,Inter,sans-serif;font-weight:600;font-size:22px;text-align:right;white-space:nowrap}
 .w span{font:500 12px Inter,sans-serif;margin-left:2px}
-.w.ok{color:var(--ok)}.w.mid{color:var(--mid)}.w.hi{color:var(--hi)}.w.off{color:var(--mut);font:500 13px Inter,sans-serif}
+.w.ok{color:var(--ok)}.w.mid{color:var(--mid)}.w.hi{color:var(--hi)}.w.hora{color:var(--show);font-size:20px}.w.off{color:var(--mut);font:500 13px Inter,sans-serif}
 .star,.chk{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--mut);font-size:18px;line-height:1}
 .star[aria-pressed=true]{color:#e0a800;border-color:#e0a800}
 .chk{width:44px;height:44px}.chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -91,7 +97,7 @@ footer a{color:inherit}
       <div class="opts">
         <label for="aqui">Estou agora em
           <select id="aqui"></select></label>
-        <label class="check"><input type="checkbox" id="auto"> Sugerir os destaques de cada parque (para quem não conhece)</label>
+        <label class="check"><input type="checkbox" id="auto"> Sugerir os destaques de cada parque, brinquedos e shows (para quem não conhece)</label>
       </div>
     </div>
   </section>
@@ -105,15 +111,16 @@ footer a{color:inherit}
   </section>
   <section>
     <details class="card" id="todasBox">
-      <summary id="todasTit">Todas as atrações</summary>
-      <input type="search" id="busca" placeholder="Buscar atração" aria-label="Buscar atração">
-      <p class="vazio">Toque na ★ para incluir uma atração na sua lista.</p>
+      <summary id="todasTit">Tudo dos parques de hoje</summary>
+      <div class="chips" id="abas"></div>
+      <input type="search" id="busca" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome">
+      <p class="vazio">Toque na ★ para incluir na sua lista.</p>
       <ul id="todas"></ul>
     </details>
   </section>
 </main>
 <footer>
-  <p>Filas: <a href="https://themeparks.wiki" rel="noopener">ThemeParks.wiki</a>. A comparação com o "normal deste horário" usa o histórico gravado pelo robô a cada 15 minutos <span id="hist"></span>. Favoritas e atrações marcadas ficam só neste celular.</p>
+  <p>Filas e horários de shows: <a href="https://themeparks.wiki" rel="noopener">ThemeParks.wiki</a>. Confirme os horários no app oficial do parque. A comparação com o "normal deste horário" usa o histórico gravado pelo robô a cada 15 minutos <span id="hist"></span>. Favoritas e itens marcados ficam só neste celular.</p>
 </footer>
 <script>
 {
@@ -129,15 +136,26 @@ const PARQUES = [
   {id:'12dbb85b-265f-44e6-bccf-f1faa17211fc', nome:'Epic Universe', grupo:'Universal'}
 ];
 const PQ = Object.fromEntries(PARQUES.map(p => [p.id, p]));
-// Destaques por parque, em ordem de prioridade: [trecho do nome, nível] — 1 = imperdível, 2 = muito bom
+const [MK, EP, HS, AK, US, IOA, EU] = PARQUES.map(p => p.id);
+// Brinquedos em destaque, em ordem de prioridade: [trecho do nome, nível] — 1 = imperdível, 2 = muito bom
 const DESTAQUES = {
-  '75ea578a-adc8-4116-a54d-dccb60765ef9': [['tron',1],['seven dwarfs',1],['tiana',1],['space mountain',1],['big thunder',1],['peter pan',2],['haunted mansion',2],['pirates of the caribbean',2],['jungle cruise',2],['jingle cruise',2],['buzz lightyear',2],['winnie the pooh',2],['peoplemover',2],['small world',2]],
-  '47f90d2c-e191-4239-a466-5892ef59a88b': [['cosmic rewind',1],['test track',1],['ratatouille',1],['frozen ever after',1],['soarin',2],['mission space',2],['spaceship earth',2],['living with the land',2]],
-  '288747d1-8b4f-4a64-867e-ea7c9b27bad8': [['rise of the resistance',1],['slinky',1],['tower of terror',1],['rock n roller',1],['smugglers run',2],['runaway railway',2],['toy story mania',2],['star tours',2]],
-  '1c84a229-8862-4648-9c71-378ddd2c7693': [['flight of passage',1],['everest',1],['kilimanjaro',1],['river journey',2],['kali river',2],['zootopia',2]],
-  'eb3f4560-2383-4a36-9152-6b3e5ed6bc57': [['gringotts',1],['mummy',1],['race through new york',2],['transformers',2],['men in black',2],['simpsons ride',2],['minion mayhem',2],['kings cross',2],['villain con',2],['e t adventure',2]],
-  '267615cc-8943-4c2a-ae2c-5da728ca591f': [['hagrid',1],['velocicoaster',1],['forbidden journey',1],['hulk',1],['spider man',2],['reign of kong',2],['river adventure',2],['hogsmeade',2],['ripsaw falls',2],['bilge rat',2],['fearfall',2]],
-  '12dbb85b-265f-44e6-bccf-f1faa17211fc': [['battle at the ministry',1],['stardust racers',1],['mario kart',1],['monsters unchained',1],['mine cart madness',1],['wing gliders',2],['dragon racers',2],['werewolf',2],['yoshi',2]]
+  [MK]: [['tron',1],['seven dwarfs',1],['tiana',1],['space mountain',1],['big thunder',1],['peter pan',2],['haunted mansion',2],['pirates of the caribbean',2],['jungle cruise',2],['jingle cruise',2],['buzz lightyear',2],['winnie the pooh',2],['peoplemover',2],['small world',2]],
+  [EP]: [['cosmic rewind',1],['test track',1],['ratatouille',1],['frozen ever after',1],['soarin',2],['mission space',2],['spaceship earth',2],['living with the land',2]],
+  [HS]: [['rise of the resistance',1],['slinky',1],['tower of terror',1],['rock n roller',1],['smugglers run',2],['runaway railway',2],['toy story mania',2],['star tours',2]],
+  [AK]: [['flight of passage',1],['everest',1],['kilimanjaro',1],['river journey',2],['kali river',2],['zootopia',2]],
+  [US]: [['gringotts',1],['mummy',1],['race through new york',2],['transformers',2],['men in black',2],['simpsons ride',2],['minion mayhem',2],['kings cross',2],['villain con',2],['e t adventure',2]],
+  [IOA]: [['hagrid',1],['velocicoaster',1],['forbidden journey',1],['hulk',1],['spider man',2],['reign of kong',2],['river adventure',2],['hogsmeade',2],['ripsaw falls',2],['bilge rat',2],['fearfall',2]],
+  [EU]: [['battle at the ministry',1],['stardust racers',1],['mario kart',1],['monsters unchained',1],['mine cart madness',1],['wing gliders',2],['dragon racers',2],['werewolf',2],['yoshi',2]]
+};
+// Shows em destaque: [trecho do nome, nível, minutos para chegar antes e pegar um bom lugar]
+const DESTAQUES_SHOWS = {
+  [MK]: [['happily ever after',1,45],['festival of fantasy',1,30],['magical friendship faire',2,15]],
+  [EP]: [['luminous',1,40]],
+  [HS]: [['fantasmic',1,40],['indiana jones',1,25],['wonderful world of animation',1,30],['beauty and the beast',2,20],['little mermaid',2,20],['disney movie magic',2,15]],
+  [AK]: [['festival of the lion king',1,25],['finding nemo',1,20],['tree of life awakenings',2,10]],
+  [US]: [['bourne',1,20],['animal actors',2,15],['blues brothers',2,10]],
+  [IOA]: [['hogwarts castle',1,40],['grinchmas',2,20]],
+  [EU]: [['untrainable dragon',1,25],['cirque arcanus',1,25],['celestial goodnight',2,20]]
 };
 const TROCA_MIN = 45; // deslocamento estimado entre parques
 const REF = {1:60, 2:25}; // fila de referência enquanto o robô não tem histórico (imperdível / destaque)
@@ -145,8 +163,10 @@ const LS = 'filas-parques-v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const ehPersonagem = n => /\b(meet|character|santa)\b/i.test(n);
+const ABAS = [['atracao', 'Brinquedos'], ['show', 'Shows'], ['personagem', 'Personagens']];
 
-let est = {parques:[PARQUES[0].id], aqui:'', favs:[], feitos:[], auto:true, dia:'', busca:''};
+let est = {parques:[MK], aqui:'', favs:[], feitos:[], auto:true, dia:'', busca:'', aba:'atracao'};
 try { Object.assign(est, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(LS, JSON.stringify(est)); } catch (e) {} };
 
@@ -154,8 +174,11 @@ let itens = [], fonte = '', stats = null, erro = '', carregando = false;
 
 function orlando(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', weekday:'short'}).formatToParts(d).map(x => [x.type, x.value]));
-  return {data:`${p.year}-${p.month}-${p.day}`, h:+p.hour % 24, m:+p.minute, fds:p.weekday === 'Sat' || p.weekday === 'Sun', hhmm:`${p.hour % 24}:${p.minute}`.padStart(5, '0')};
+  const h = +p.hour % 24;
+  return {data:`${p.year}-${p.month}-${p.day}`, h, m:+p.minute, fds:p.weekday === 'Sat' || p.weekday === 'Sun', hhmm:`${String(h).padStart(2, '0')}:${p.minute}`};
 }
+const hm = iso => orlando(new Date(iso)).hhmm;
+const minAte = iso => Math.round((Date.parse(iso) - Date.now()) / 60000);
 const slotAgora = () => { const o = orlando(); return o.h * 2 + (o.m >= 30 ? 1 : 0); };
 const slotTxt = s => `${Math.floor(s / 2)}h${s % 2 ? '30' : ''}`;
 
@@ -176,30 +199,43 @@ function melhor(id) {
   return best;
 }
 
-function enxugar(x) {
+// Mesmo formato que o robô grava em data/latest.json
+function enxugar(x, hoje) {
   const q = x.queue || {};
-  return {id:x.id, nome:x.name, parque:x.parkId, status:x.status, espera:q.STANDBY?.waitTime ?? null, single:q.SINGLE_RIDER?.waitTime ?? null, at:x.lastUpdated};
+  const base = {id:x.id, nome:x.name, parque:x.parkId, status:x.status, espera:q.STANDBY?.waitTime ?? null, single:q.SINGLE_RIDER?.waitTime ?? null, at:x.lastUpdated};
+  if (x.entityType !== 'SHOW') return {...base, tipo:'atracao'};
+  const st = (x.showtimes || []).filter(s => s.startTime && orlando(new Date(s.startTime)).data === hoje);
+  const ponto = s => !s.endTime || s.endTime === s.startTime;
+  return {...base, tipo:ehPersonagem(x.name) ? 'personagem' : 'show',
+    sessoes:st.filter(s => s.type === 'Performance Time' || (s.type === 'Special Ticketed Event' && ponto(s))).map(s => s.startTime).sort(),
+    faixas:st.filter(s => (s.type === 'Operating' || s.type === 'Special Ticketed Event') && !ponto(s)).map(s => [s.startTime, s.endTime]),
+    evento:st.length > 0 && st.every(s => s.type === 'Special Ticketed Event')};
 }
 function marcarDestaques() {
   for (const i of itens) {
-    const lista = DESTAQUES[i.parque] || [], n = norm(i.nome);
+    const lista = (i.tipo === 'atracao' ? DESTAQUES : i.tipo === 'show' ? DESTAQUES_SHOWS : {})[i.parque] || [], n = norm(i.nome);
     const k = lista.findIndex(([t]) => n.includes(t));
-    i.nivel = k >= 0 ? lista[k][1] : 0; i.ordem = k >= 0 ? k : 99;
+    i.nivel = k >= 0 ? lista[k][1] : 0; i.ordem = k >= 0 ? k : 99; i.antes = k >= 0 ? lista[k][2] || 15 : 15;
   }
 }
+const proxSessao = i => (i.sessoes || []).find(s => Date.parse(s) > Date.now() - 60000);
+const proxSessoes = i => (i.sessoes || []).filter(s => Date.parse(s) > Date.now() - 60000);
+const faixaAgora = i => (i.faixas || []).find(([a, b]) => Date.parse(a) <= Date.now() && Date.now() <= Date.parse(b));
+const ordemShow = i => { const p = proxSessao(i); return p ? Date.parse(p) : faixaAgora(i) ? Date.now() + 1 : Infinity; };
 
 async function carregar() {
   if (carregando) return;
   carregando = true; erro = ''; $('#atualizar').disabled = true; $('#status').textContent = 'Buscando filas…';
   try {
     const rs = await Promise.all(DESTINOS.map(id => fetch(API + id + '/live', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })));
-    itens = rs.flatMap(r => r.liveData || []).filter(x => x.entityType === 'ATTRACTION' && PQ[x.parkId]).map(enxugar);
+    const hoje = orlando().data;
+    itens = rs.flatMap(r => r.liveData || []).filter(x => (x.entityType === 'ATTRACTION' || x.entityType === 'SHOW') && PQ[x.parkId]).map(x => enxugar(x, hoje));
     fonte = 'ao vivo';
   } catch (e) {
     try {
       const r = await fetch('data/latest.json', {cache:'no-store'});
       if (!r.ok) throw new Error('sem cópia');
-      itens = (await r.json()).itens || []; fonte = 'cópia do robô (até 15 min)';
+      itens = ((await r.json()).itens || []).map(i => ({tipo:'atracao', ...i})); fonte = 'cópia do robô (até 15 min)';
     } catch (e2) { erro = 'Não consegui buscar as filas agora. Confira a internet e toque em Atualizar.'; }
   }
   marcarDestaques();
@@ -210,52 +246,87 @@ async function carregarStats() {
   try { const r = await fetch('data/stats.json', {cache:'no-store'}); if (r.ok) { stats = await r.json(); render(); } } catch (e) {}
 }
 
+// Sua lista: favoritas + destaques sugeridos. Quanto mais parques no dia, menos destaques por parque.
 function alvos() {
   const n = est.parques.length, lim = n <= 1 ? 99 : n === 2 ? 6 : n === 3 ? 4 : 3, out = [];
   for (const pid of est.parques) {
-    const doParque = itens.filter(i => i.parque === pid);
-    out.push(...doParque.filter(i => est.favs.includes(i.id)).map(i => ({...i, fav:true})));
-    if (est.auto) out.push(...doParque.filter(i => i.nivel && i.status !== 'REFURBISHMENT' && (n < 3 || i.nivel === 1) && !est.favs.includes(i.id)).sort((a, b) => a.ordem - b.ordem).slice(0, lim));
+    const doParque = itens.filter(i => i.parque === pid), fav = i => est.favs.includes(i.id);
+    const sug = est.auto ? doParque.filter(i => i.nivel && !fav(i)) : [];
+    out.push(...doParque.filter(i => i.tipo !== 'show' && fav(i)).map(i => ({...i, fav:true})));
+    out.push(...sug.filter(i => i.tipo === 'atracao' && i.status !== 'REFURBISHMENT' && (n < 3 || i.nivel === 1)).sort((a, b) => a.ordem - b.ordem).slice(0, lim));
+    out.push(...[...doParque.filter(i => i.tipo === 'show' && fav(i)).map(i => ({...i, fav:true})),
+      ...sug.filter(i => i.tipo === 'show' && !i.evento && (n === 1 || (n === 2 && i.nivel === 1)))].sort((a, b) => ordemShow(a) - ordemShow(b)));
   }
   return out;
 }
+// Shows da sua lista que pedem para você se mexer nos próximos 30 min
+function alertasShows(lista) {
+  const multi = est.parques.length > 1;
+  return lista.filter(i => i.tipo === 'show' && !est.feitos.includes(i.id)).map(i => {
+    const s = (i.sessoes || []).find(x => Date.parse(x) > Date.now()); if (!s) return null;
+    const troca = multi && est.aqui && i.parque !== est.aqui ? TROCA_MIN : 0;
+    return {...i, sessao:s, troca, sair:minAte(s) - i.antes - troca};
+  }).filter(a => a && a.sair <= 30).sort((a, b) => Date.parse(a.sessao) - Date.parse(b.sessao));
+}
+// Brinquedos: você vai fazer tudo da lista de qualquer jeito; a pergunta é o que fazer AGORA.
+// Vale ir onde a fila está mais abaixo do costume (minutos economizados), pesando a prioridade.
 function recomendar(lista) {
   const multi = est.parques.length > 1;
-  // Lógica: você vai fazer tudo da lista de qualquer jeito; a pergunta é o que fazer AGORA.
-  // Então vale ir onde a fila está mais abaixo do costume (minutos economizados), pesando a prioridade.
-  return lista.filter(i => i.status === 'OPERATING' && typeof i.espera === 'number' && !est.feitos.includes(i.id)).map(i => {
+  return lista.filter(i => i.tipo !== 'show' && i.status === 'OPERATING' && typeof i.espera === 'number' && !est.feitos.includes(i.id)).map(i => {
     const tip = tipico(i.id), troca = multi && est.aqui && i.parque !== est.aqui ? TROCA_MIN : 0;
     const peso = i.fav ? 3 : i.nivel === 1 ? 2.2 : i.nivel === 2 ? 1.6 : 1;
-    const ref = tip ?? (i.nivel ? REF[i.nivel] : i.fav ? 40 : 15);
+    const ref = tip ?? (i.nivel ? REF[i.nivel] : i.tipo === 'personagem' ? 20 : i.fav ? 40 : 15);
     const ganho = ref - i.espera - troca;
-    return {...i, tip, ref, troca, nota:ganho >= 0 ? ganho * peso : ganho / peso};
+    return {...i, tip, troca, nota:ganho >= 0 ? ganho * peso : ganho / peso};
   }).sort((a, b) => b.nota - a.nota || a.espera - b.espera).slice(0, 3);
 }
-function motivo(i) {
-  const r = [i.fav ? 'favorita' : i.nivel === 1 ? 'imperdível' : 'destaque'];
+function rotulo(i) { return i.fav ? 'favorita' : i.nivel === 1 ? 'imperdível' : i.nivel === 2 ? 'destaque' : ''; }
+function motivo(i, show) {
+  const r = [rotulo(i)];
   if (i.tip != null) { const d = Math.round(i.tip - i.espera); r.push(d >= 10 ? `${d} min abaixo do normal deste horário` : d <= -10 ? `acima do normal (costuma ter ${Math.round(i.tip)} min)` : 'dentro do normal deste horário'); }
   else if (i.nivel && i.espera <= REF[i.nivel] * .6) r.push(`fila boa para um ${i.nivel === 1 ? 'imperdível' : 'destaque'}`);
   else if (i.espera <= 15) r.push('fila curta agora');
   if (i.single != null) r.push(`single rider: ${i.single} min`);
   if (i.troca) r.push(`fica em ${PQ[i.parque].nome}: conte ~${TROCA_MIN} min para trocar de parque`);
-  return r.join(' · ');
+  let t = esc(r.filter(Boolean).join(' · '));
+  if (show && i.espera + 10 > show.sair) t += ` · <span class="alerta">pode fazer você perder ${esc(show.nome)} (${hm(show.sessao)})</span>`;
+  return t;
+}
+function cartaoShow(a) {
+  const m = minAte(a.sessao), chegar = hm(new Date(Date.parse(a.sessao) - a.antes * 60000).toISOString());
+  const r = [rotulo(a) || 'show', `começa em ${m} min`, a.sair <= 0 ? 'vá agora para pegar lugar' : `chegue até ${chegar} (uns ${a.antes} min antes)`];
+  if (a.troca) r.push(`fica em ${PQ[a.parque].nome}: conte ~${TROCA_MIN} min de deslocamento`);
+  return `<div class="go show"><div><b>${esc(a.nome)}</b><span class="pq">${esc(PQ[a.parque].nome)} · show</span></div><div class="big">${hm(a.sessao)}</div><small>${esc(r.join(' · '))}</small><div class="acts"><button data-feito="${esc(a.id)}">Já vi ✓</button></div></div>`;
 }
 function esperaHtml(i) {
-  if (i.status === 'OPERATING' && typeof i.espera === 'number') return `<div class="w ${i.espera <= 20 ? 'ok' : i.espera <= 45 ? 'mid' : 'hi'}">${i.espera}<span>min</span></div>`;
+  const fila = i.status === 'OPERATING' && typeof i.espera === 'number';
+  if (i.tipo !== 'atracao' && !fila) {
+    const p = proxSessao(i); if (p) return `<div class="w hora">${hm(p)}</div>`;
+    const f = faixaAgora(i); if (f) return `<div class="w off">até ${hm(f[1])}</div>`;
+    return `<div class="w off">${i.sessoes?.length ? 'encerrado' : 'sem horário'}</div>`;
+  }
+  if (fila) return `<div class="w ${i.espera <= 20 ? 'ok' : i.espera <= 45 ? 'mid' : 'hi'}">${i.espera}<span>min</span></div>`;
   const t = {OPERATING:'aberta', CLOSED:'fechada', DOWN:'parada', REFURBISHMENT:'em reforma'}[i.status] || '—';
   return `<div class="w off">${t}</div>`;
 }
 function linha(i) {
-  const r = [];
-  if (i.fav) r.push('favorita'); else if (i.nivel === 1) r.push('imperdível'); else if (i.nivel === 2) r.push('destaque');
-  const t = tipico(i.id); if (t != null) r.push(`normal agora: ${Math.round(t)} min`);
-  const b = melhor(i.id); if (b) r.push(`melhor horário: ${slotTxt(b.s)} (~${Math.round(b.m)} min)`);
-  if (i.single != null) r.push(`single rider ${i.single} min`);
-  return r.join(' · ');
+  const r = [rotulo(i)];
+  if (i.tipo === 'atracao' || (i.tipo === 'personagem' && typeof i.espera === 'number')) {
+    const t = tipico(i.id); if (t != null) r.push(`normal agora: ${Math.round(t)} min`);
+    const b = melhor(i.id); if (b) r.push(`melhor horário: ${slotTxt(b.s)} (~${Math.round(b.m)} min)`);
+    if (i.single != null) r.push(`single rider ${i.single} min`);
+  }
+  if (i.tipo !== 'atracao') {
+    if (i.evento) r.push('evento com ingresso à parte');
+    const ps = proxSessoes(i).map(hm);
+    if (ps.length) r.push(`sessões: ${ps.slice(0, 5).join(' · ')}${ps.length > 5 ? '…' : ''}`);
+    else { const f = faixaAgora(i) || (i.faixas || [])[0]; if (f) r.push(`${hm(f[0])}–${hm(f[1])}`); else if (!i.sessoes?.length) r.push(i.status === 'CLOSED' ? 'fechado' : 'horários não informados pela fonte'); }
+  }
+  return r.filter(Boolean).join(' · ');
 }
 const rowHtml = i => {
-  const fav = est.favs.includes(i.id), feito = est.feitos.includes(i.id);
-  return `<li class="row${feito ? ' done' : ''}"><button class="star" data-fav="${esc(i.id)}" aria-pressed="${fav}" aria-label="Favorita">★</button><div class="nm"><b>${esc(i.nome)}</b><small>${esc(linha(i))}</small></div>${esperaHtml(i)}<button class="chk" data-feito="${esc(i.id)}" aria-pressed="${feito}" aria-label="Já fui">✓</button></li>`;
+  const fav = est.favs.includes(i.id), feito = est.feitos.includes(i.id), tag = i.tipo === 'show' ? '<span class="tag">show</span>' : i.tipo === 'personagem' ? '<span class="tag">personagens</span>' : '';
+  return `<li class="row${feito ? ' done' : ''}"><button class="star" data-fav="${esc(i.id)}" aria-pressed="${fav}" aria-label="Favorita">★</button><div class="nm"><b>${tag}${esc(i.nome)}</b><small>${esc(linha(i))}</small></div>${esperaHtml(i)}<button class="chk" data-feito="${esc(i.id)}" aria-pressed="${feito}" aria-label="${i.tipo === 'atracao' ? 'Já fui' : 'Já vi'}">✓</button></li>`;
 };
 
 function render() {
@@ -263,25 +334,27 @@ function render() {
   if (est.dia !== o.data) { est.feitos = []; est.dia = o.data; salvar(); }
   if (!est.parques.includes(est.aqui)) est.aqui = '';
   const ult = itens.reduce((m, i) => (i.at && i.at > m ? i.at : m), '');
-  $('#status').textContent = erro || (itens.length ? `Filas de ${ult ? orlando(new Date(ult)).hhmm : '—'} (hora de Orlando) · ${fonte} · atualiza a cada 5 min` : 'Sem dados ainda');
+  $('#status').textContent = erro || (itens.length ? `Filas de ${ult ? hm(ult) : '—'} (hora de Orlando) · ${fonte} · atualiza a cada 5 min` : 'Sem dados ainda');
   $('#chips').innerHTML = PARQUES.map(p => `<button class="chip" data-parque="${p.id}" aria-pressed="${est.parques.includes(p.id)}">${esc(p.nome)}</button>`).join('');
   $('#aqui').innerHTML = `<option value="">—</option>` + est.parques.map(id => `<option value="${id}"${id === est.aqui ? ' selected' : ''}>${esc(PQ[id].nome)}</option>`).join('');
   $('#auto').checked = est.auto;
   $('#hist').textContent = stats?.datas?.length ? `(${stats.datas.length} dia${stats.datas.length > 1 ? 's' : ''} gravados até agora)` : '(ainda sem histórico)';
 
-  const lista = alvos(), recs = recomendar(lista);
+  const lista = alvos(), shows = alertasShows(lista), recs = recomendar(lista);
   let topo = '';
   if (est.aqui && est.parques.length > 1) {
-    const pend = pid => lista.filter(i => i.parque === pid && !est.feitos.includes(i.id) && i.status === 'OPERATING').length;
+    const pend = pid => lista.filter(i => i.parque === pid && i.tipo !== 'show' && !est.feitos.includes(i.id) && i.status === 'OPERATING').length;
     if (lista.some(i => i.parque === est.aqui) && !pend(est.aqui)) {
       const prox = est.parques.filter(id => id !== est.aqui && pend(id)).sort((a, b) => pend(b) - pend(a))[0];
       if (prox) topo = `<div class="aviso">Você fechou a lista do ${esc(PQ[est.aqui].nome)}. Próximo parque sugerido: <b>${esc(PQ[prox].nome)}</b> (${pend(prox)} atrações pendentes).</div>`;
     }
   }
+  const cards = [...shows.slice(0, 2).map(cartaoShow), ...recs.map(i => `<div class="go"><div><b>${esc(i.nome)}</b><span class="pq">${esc(PQ[i.parque].nome)}</span></div><div class="big">${i.espera}<span>min</span></div><small>${motivo(i, shows[0])}</small><div class="acts"><button data-feito="${esc(i.id)}">Já fui ✓</button></div></div>`)]
+    .slice(0, 4).map((c, k) => (k ? c : c.replace('class="go', 'class="go top'))).join('');
   if (!est.parques.length) $('#agora').innerHTML = `<p class="vazio">Escolha acima os parques de hoje.</p>`;
-  else if (!lista.length) $('#agora').innerHTML = topo + `<p class="vazio">Marque suas favoritas com ★ em "Todas as atrações" ou ligue a sugestão de destaques.</p>`;
-  else if (!recs.length) $('#agora').innerHTML = topo + `<p class="vazio">Nenhuma atração da sua lista com fila aberta agora${itens.length ? '' : ' (sem dados)'}.</p>`;
-  else $('#agora').innerHTML = topo + recs.map((i, k) => `<div class="go${k ? '' : ' top'}"><div><b>${esc(i.nome)}</b><span class="pq">${esc(PQ[i.parque].nome)}</span></div><div class="big">${i.espera}<span>min</span></div><small>${esc(motivo(i))}</small><div class="acts"><button data-feito="${esc(i.id)}">Já fui ✓</button></div></div>`).join('');
+  else if (!lista.length) $('#agora').innerHTML = topo + `<p class="vazio">Marque suas favoritas com ★ em "Tudo dos parques de hoje" ou ligue a sugestão de destaques.</p>`;
+  else if (!cards) $('#agora').innerHTML = topo + `<p class="vazio">Nada da sua lista com fila aberta ou show começando agora${itens.length ? '' : ' (sem dados)'}.</p>`;
+  else $('#agora').innerHTML = topo + cards;
 
   $('#lista').innerHTML = lista.length ? est.parques.map(pid => {
     const l = lista.filter(i => i.parque === pid);
@@ -290,10 +363,13 @@ function render() {
   renderTodas();
 }
 function renderTodas() {
-  const q = norm(est.busca), ord = i => (i.status === 'OPERATING' && typeof i.espera === 'number' ? i.espera : 999);
-  const l = itens.filter(i => est.parques.includes(i.parque) && (!q || norm(i.nome).includes(q))).sort((a, b) => ord(a) - ord(b) || a.nome.localeCompare(b.nome));
-  $('#todasTit').textContent = `Todas as atrações (${l.length})`;
-  $('#todas').innerHTML = l.map(i => rowHtml({...i, fav:est.favs.includes(i.id)})).join('') || `<li class="vazio">Nada encontrado.</li>`;
+  const q = norm(est.busca), aba = ABAS.some(a => a[0] === est.aba) ? est.aba : 'atracao';
+  const ord = aba === 'atracao' ? (i => (i.status === 'OPERATING' && typeof i.espera === 'number' ? i.espera : 999)) : aba === 'show' ? ordemShow : (i => (i.status === 'OPERATING' && typeof i.espera === 'number' ? i.espera : faixaAgora(i) ? 500 : ordemShow(i)));
+  const doDia = itens.filter(i => est.parques.includes(i.parque));
+  const l = doDia.filter(i => i.tipo === aba && (!q || norm(i.nome).includes(q))).sort((a, b) => ord(a) - ord(b) || a.nome.localeCompare(b.nome));
+  $('#abas').innerHTML = ABAS.map(([k, t]) => `<button class="chip" data-aba="${k}" aria-pressed="${k === aba}">${t} (${doDia.filter(i => i.tipo === k).length})</button>`).join('');
+  $('#todasTit').textContent = `Tudo dos parques de hoje (${doDia.length})`;
+  $('#todas').innerHTML = l.map(rowHtml).join('') || `<li class="vazio">Nada encontrado.</li>`;
 }
 
 const alternar = (arr, v) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
@@ -303,6 +379,7 @@ document.addEventListener('click', e => {
   if (b.dataset.parque) est.parques = alternar(est.parques, b.dataset.parque);
   else if (b.dataset.fav) est.favs = alternar(est.favs, b.dataset.fav);
   else if (b.dataset.feito) est.feitos = alternar(est.feitos, b.dataset.feito);
+  else if (b.dataset.aba) { est.aba = b.dataset.aba; salvar(); return renderTodas(); }
   else return;
   salvar(); render();
 });
