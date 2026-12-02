@@ -140,6 +140,7 @@ const DESTAQUES = {
   '12dbb85b-265f-44e6-bccf-f1faa17211fc': [['battle at the ministry',1],['stardust racers',1],['mario kart',1],['monsters unchained',1],['mine cart madness',1],['wing gliders',2],['dragon racers',2],['werewolf',2],['yoshi',2]]
 };
 const TROCA_MIN = 45; // deslocamento estimado entre parques
+const REF = {1:60, 2:25}; // fila de referência enquanto o robô não tem histórico (imperdível / destaque)
 const LS = 'filas-parques-v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,16 +221,20 @@ function alvos() {
 }
 function recomendar(lista) {
   const multi = est.parques.length > 1;
+  // Lógica: você vai fazer tudo da lista de qualquer jeito; a pergunta é o que fazer AGORA.
+  // Então vale ir onde a fila está mais abaixo do costume (minutos economizados), pesando a prioridade.
   return lista.filter(i => i.status === 'OPERATING' && typeof i.espera === 'number' && !est.feitos.includes(i.id)).map(i => {
     const tip = tipico(i.id), troca = multi && est.aqui && i.parque !== est.aqui ? TROCA_MIN : 0;
     const peso = i.fav ? 3 : i.nivel === 1 ? 2.2 : i.nivel === 2 ? 1.6 : 1;
-    const bonus = tip ? Math.max(-.5, Math.min(.8, (tip - i.espera) / tip)) : 0;
-    return {...i, tip, troca, nota:peso * (1 + bonus) / (i.espera + troca + 10)};
-  }).sort((a, b) => b.nota - a.nota).slice(0, 3);
+    const ref = tip ?? (i.nivel ? REF[i.nivel] : i.fav ? 40 : 15);
+    const ganho = ref - i.espera - troca;
+    return {...i, tip, ref, troca, nota:ganho >= 0 ? ganho * peso : ganho / peso};
+  }).sort((a, b) => b.nota - a.nota || a.espera - b.espera).slice(0, 3);
 }
 function motivo(i) {
   const r = [i.fav ? 'favorita' : i.nivel === 1 ? 'imperdível' : 'destaque'];
   if (i.tip != null) { const d = Math.round(i.tip - i.espera); r.push(d >= 10 ? `${d} min abaixo do normal deste horário` : d <= -10 ? `acima do normal (costuma ter ${Math.round(i.tip)} min)` : 'dentro do normal deste horário'); }
+  else if (i.nivel && i.espera <= REF[i.nivel] * .6) r.push(`fila boa para um ${i.nivel === 1 ? 'imperdível' : 'destaque'}`);
   else if (i.espera <= 15) r.push('fila curta agora');
   if (i.single != null) r.push(`single rider: ${i.single} min`);
   if (i.troca) r.push(`fica em ${PQ[i.parque].nome}: conte ~${TROCA_MIN} min para trocar de parque`);
