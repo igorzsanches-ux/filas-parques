@@ -5,8 +5,14 @@ on:
     - cron: '8,23,38,53 * * * *'   # a cada 15 minutos, fora dos minutos cheios em que o GitHub fica congestionado
   workflow_dispatch:          # botão "Run workflow" para rodar na hora
 
+# Como o agendador do GitHub não disparou neste repositório, cada rodada grava as filas,
+# espera ~13 min e chama a próxima (corrente). O agendamento acima fica como reserva.
+# O "concurrency" garante que só exista uma corrente: chamadas extras substituem a que está na fila.
+# Para parar o robô: Actions → Gravar filas → "..." → Disable workflow.
+
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: gravar-filas
@@ -15,15 +21,17 @@ concurrency:
 jobs:
   gravar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Ler e gravar as filas
+        continue-on-error: true
         run: node scripts/gravar.mjs
       - name: Salvar no repositório
+        continue-on-error: true
         run: |
           git config user.name "robo-filas"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -32,3 +40,14 @@ jobs:
           git commit -m "Filas $(TZ=America/New_York date +'%Y-%m-%d %H:%M') (Orlando)"
           git pull --rebase
           git push
+      - name: Esperar e chamar a próxima rodada
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 780
+          for t in 1 2 3; do
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/gravar-filas.yml/dispatches" -f ref=main && exit 0
+            sleep 20
+          done
+          exit 1

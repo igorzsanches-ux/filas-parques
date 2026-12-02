@@ -18,5 +18,5 @@ Zero, desde que o repositório seja **público**. Nesse caso o GitHub Pages e o 
 
 ## Avisos
 
-- O GitHub pode atrasar alguns minutos as execuções agendadas. Se um repositório público ficar 60 dias sem atividade, ele pode pausar o robô. Nesse caso, reative em **Actions → Gravar filas → Enable workflow**.
+- O agendador do GitHub não disparou neste repositório, então o robô funciona em corrente: cada rodada grava, espera ~13 minutos e chama a próxima. O agendamento fica como reserva. Para parar: **Actions → Gravar filas → "..." → Disable workflow**. Para religar, habilite de novo e clique em **Run workflow**.
 - Os dados de fila são do [ThemeParks.wiki](https://themeparks.wiki).
