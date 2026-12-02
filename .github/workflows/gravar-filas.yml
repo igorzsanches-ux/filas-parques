@@ -2,7 +2,7 @@ name: Gravar filas
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # a cada 15 minutos (o GitHub às vezes atrasa alguns minutos)
+    - cron: '7,22,37,52 * * * *'   # a cada 15 minutos, fora dos minutos cheios em que o GitHub fica congestionado
   workflow_dispatch:          # botão "Run workflow" para rodar na hora
 
 permissions:
