@@ -1,0 +1,34 @@
+name: Gravar filas
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # a cada 15 minutos (o GitHub às vezes atrasa alguns minutos)
+  workflow_dispatch:          # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gravar-filas
+  cancel-in-progress: false
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Ler e gravar as filas
+        run: node scripts/gravar.mjs
+      - name: Salvar no repositório
+        run: |
+          git config user.name "robo-filas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Nada novo para salvar."; exit 0; fi
+          git commit -m "Filas $(TZ=America/New_York date +'%Y-%m-%d %H:%M') (Orlando)"
+          git pull --rebase
+          git push

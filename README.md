@@ -1,0 +1,20 @@
+# Filas ao vivo · Orlando
+
+Ferramenta que lê as filas da Disney e da Universal (Orlando) e diz **o que vale a pena fazer agora**.
+
+## O que tem aqui
+
+- **Site (`index.html`)**: abre no celular pelo GitHub Pages. Você escolhe os parques do dia (pode ser mais de um), marca as favoritas com ★ ou deixa o site sugerir os destaques. A quantidade de destaques muda conforme o número de parques do dia (1 parque = lista completa; 4 parques = só os imperdíveis). O cartão "Vá agora" ordena pelo que está com fila boa naquele momento. Se o dia tiver mais de um parque, atrações de outro parque contam ~45 min de deslocamento. Toque em ✓ quando fizer a atração. A lista zera sozinha no dia seguinte.
+- **Robô (`.github/workflows/gravar-filas.yml` + `scripts/gravar.mjs`)**: a cada 15 minutos ele grava as filas em `data/`. Com alguns dias de histórico, o site passa a mostrar "X min abaixo do normal deste horário" e o "melhor horário" de cada atração.
+  - `data/raw/AAAA-MM-DD.csv`: todas as leituras do dia, em hora de Orlando. Serve de base para posts de "melhor horário".
+  - `data/stats.json`: média por atração a cada meia hora, separando dia útil e fim de semana.
+  - `data/latest.json`: a leitura mais recente. O site usa esse arquivo se a busca ao vivo falhar.
+
+## Custo
+
+Zero, desde que o repositório seja **público**. Nesse caso o GitHub Pages e o GitHub Actions são gratuitos. O repositório não guarda nada pessoal: as favoritas ficam só no navegador do celular.
+
+## Avisos
+
+- O GitHub pode atrasar alguns minutos as execuções agendadas. Se um repositório público ficar 60 dias sem atividade, ele pode pausar o robô. Nesse caso, reative em **Actions → Gravar filas → Enable workflow**.
+- Os dados de fila são do [ThemeParks.wiki](https://themeparks.wiki).
