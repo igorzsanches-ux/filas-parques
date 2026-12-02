@@ -2,6 +2,8 @@
 
 Ferramenta que lê as filas da Disney e da Universal (Orlando) e diz **o que vale a pena fazer agora**.
 
+**Abrir o site:** https://igorzsanches-ux.github.io/filas-parques/
+
 ## O que tem aqui
 
 - **Site (`index.html`)**: abre no celular pelo GitHub Pages. Você escolhe os parques do dia (pode ser mais de um), marca as favoritas com ★ ou deixa o site sugerir os destaques. A quantidade de destaques muda conforme o número de parques do dia (1 parque = lista completa; 4 parques = só os imperdíveis). O cartão "Vá agora" ordena pelo que está com fila boa naquele momento. Se o dia tiver mais de um parque, atrações de outro parque contam ~45 min de deslocamento. Toque em ✓ quando fizer a atração. A lista zera sozinha no dia seguinte.
