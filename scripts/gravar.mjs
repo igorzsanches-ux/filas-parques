@@ -73,10 +73,14 @@ function horarioDoDia(sched) {
 async function lerHorarios() {
   const arq = `${PASTA}/horarios/${o.data}.json`;
   const h = await lerJson(arq, { data: o.data, buscado: null, parques: {} });
-  const faltam = [...PARQUES].filter(id => !(id in h.parques));
-  if (!faltam.length || (h.buscado && agora - new Date(h.buscado) < 60 * MIN)) return h; // completo, ou tentou há menos de 1 h
+  // Parque sem horário (resposta falhou ou veio sem o dia de hoje) fica de fora e é buscado de novo, no máximo a cada 20 min
+  const faltam = [...PARQUES].filter(id => !h.parques[id]);
+  if (!faltam.length || (h.buscado && agora - new Date(h.buscado) < 20 * MIN)) return h;
   const res = await Promise.allSettled(faltam.map(id => buscar(id, 'schedule')));
-  res.forEach((r, i) => { if (r.status === 'fulfilled') h.parques[faltam[i]] = horarioDoDia(r.value); else console.warn('Horário não veio:', faltam[i]); });
+  res.forEach((r, i) => {
+    const hd = r.status === 'fulfilled' ? horarioDoDia(r.value) : null;
+    if (hd) h.parques[faltam[i]] = hd; else console.warn('Horário não veio:', faltam[i]);
+  });
   h.buscado = agora.toISOString();
   await mkdir(`${PASTA}/horarios`, { recursive: true });
   await writeFile(arq, JSON.stringify(h, null, 1));
@@ -85,12 +89,13 @@ async function lerHorarios() {
 let horarios = { parques: {} };
 try { horarios = await lerHorarios(); } catch (e) { console.warn('Sem horários hoje:', e.message); }
 
-// Fase de um parque agora: "antecipada" (entrada antecipada), "abertura" (1ª hora após abrir) ou null
+// Fase de um parque agora: "antecipada" (antes da abertura oficial: entrada antecipada, ou atração que a fonte
+// já mostra funcionando até 1 h antes dela), "abertura" (1ª hora após abrir) ou null
 function fase(parque) {
   const h = horarios.parques[parque];
   if (!h) return null;
   const abre = new Date(h.abertura);
-  if (h.antecipada && agora >= new Date(h.antecipada) && agora < abre) return 'antecipada';
+  if (agora < abre && agora >= new Date(h.antecipada || h.abertura) - 60 * MIN) return 'antecipada';
   if (agora >= abre && agora - abre < PRIMEIRA_HORA) return 'abertura';
   return null;
 }
@@ -157,7 +162,11 @@ await writeFile(`${PASTA}/atracoes.json`, JSON.stringify(atracoes, null, 1));
 
 const st = await lerJson(`${PASTA}/stats.json`, { atualizado: null, datas: [], rides: {} });
 const tipo = o.fds ? 'f' : 'u';
-for (const i of comFila) {
+// As médias contam no máximo 1 leitura a cada ~10 min, como antes das janelas rápidas:
+// assim uma manhã com leituras a cada 5 min não pesa mais que as outras.
+const contaMedia = !st.media_em || agora - new Date(st.media_em) >= 10 * MIN;
+if (contaMedia) st.media_em = agora.toISOString();
+for (const i of contaMedia ? comFila : []) {
   const c = ((st.rides[i.id] ??= {})[tipo] ??= {})[o.slot] ??= [0, 0];
   c[0] += 1; c[1] += i.espera;
 }
