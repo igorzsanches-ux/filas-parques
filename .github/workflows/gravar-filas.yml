@@ -6,7 +6,7 @@ on:
   workflow_dispatch:          # botão "Run workflow" para rodar na hora
 
 # Como o agendador do GitHub não disparou neste repositório, cada rodada grava as filas,
-# espera ~13 min e chama a próxima (corrente). O agendamento acima fica como reserva.
+# espera ~13 min (~5 min nas janelas da manhã) e chama a próxima (corrente). O agendamento acima fica como reserva.
 # O "concurrency" garante que só exista uma corrente: chamadas extras substituem a que está na fila.
 # Para parar o robô: Actions → Gravar filas → "..." → Disable workflow.
 
@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: '22'
       - name: Ler e gravar as filas
+        id: gravar
         continue-on-error: true
         run: node scripts/gravar.mjs
       - name: Salvar no repositório
@@ -44,8 +45,13 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          ESPERA: ${{ steps.gravar.outputs.espera }}
         run: |
-          sleep 780
+          # ~5 min na entrada antecipada e na 1ª hora após a abertura; ~13 min no resto (padrão se o script falhar)
+          case "$ESPERA" in ''|*[!0-9]*) ESPERA=780 ;; esac
+          [ "$ESPERA" -ge 60 ] && [ "$ESPERA" -le 900 ] || ESPERA=780
+          echo "Esperando $ESPERA s."
+          sleep "$ESPERA"
           for t in 1 2 3; do
             gh api -X POST "repos/${{ github.repository }}/actions/workflows/gravar-filas.yml/dispatches" -f ref=main && exit 0
             sleep 20
