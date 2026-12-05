@@ -11,6 +11,9 @@ Ferramenta que lê as filas da Disney e da Universal (Orlando) e diz **o que val
   - `data/raw/AAAA-MM-DD.csv`: todas as leituras do dia, em hora de Orlando. Serve de base para posts de "melhor horário".
   - `data/stats.json`: média por atração a cada meia hora, separando dia útil e fim de semana.
   - `data/latest.json`: a leitura mais recente. O site usa esse arquivo se a busca ao vivo falhar.
+  - `data/horarios/AAAA-MM-DD.json`: horário do dia de cada parque (entrada antecipada, abertura e fechamento oficiais), lido uma vez por dia no ThemeParks.wiki. Disney chama de *Early Entry*; Universal, de *Early Park Admission*.
+  - `data/manha/AAAA-MM-DD.csv`: só as leituras da **entrada antecipada** (fase `antecipada`) e da **1ª hora depois da abertura oficial** (fase `abertura`), já marcadas, para a análise separar esse período. O `raw` continua com tudo, no mesmo formato.
+- **Janelas da manhã:** de 15 min antes da entrada antecipada até 1 h depois da abertura oficial, o robô lê a cada ~5 min (fora disso, a cada ~13 min). Se o horário do dia não vier, ele segue no ritmo normal.
 
 ## Custo
 

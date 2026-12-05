@@ -4,6 +4,11 @@
 //   raw/AAAA-MM-DD.csv → todas as leituras do dia (hora de Orlando), base para posts de "melhor horário"
 //   atracoes.json   → nome e parque de cada atração (o CSV guarda só o id)
 //   stats.json      → média de espera por atração, por meia hora, separando dia útil (u) e fim de semana (f)
+//   horarios/AAAA-MM-DD.json → horário do dia de cada parque: entrada antecipada (Early Entry / Early Park Admission),
+//                      abertura e fechamento oficiais (buscado uma vez por dia no ThemeParks.wiki)
+//   manha/AAAA-MM-DD.csv → só as leituras da entrada antecipada (fase "antecipada") e da 1ª hora após a abertura
+//                      oficial (fase "abertura"), já marcadas, para a análise separar esse período
+// Nessas janelas o robô lê a cada ~5 min (fora delas, a cada ~13 min): ver proximaEspera().
 import { readFile, writeFile, appendFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
@@ -22,11 +27,11 @@ const PASTA = process.env.FILAS_PASTA || 'data';
 const MOCK = process.env.FILAS_MOCK_DIR; // só para teste: lê JSONs locais em vez da internet
 
 const espera = ms => new Promise(r => setTimeout(r, ms));
-async function buscar(id) {
-  if (MOCK) return JSON.parse(await readFile(`${MOCK}/${id}.json`, 'utf8'));
+async function buscar(id, rota = 'live') {
+  if (MOCK) return JSON.parse(await readFile(`${MOCK}/${id}${rota === 'live' ? '' : '.' + rota}.json`, 'utf8'));
   for (let t = 1; t <= 3; t++) {
     try {
-      const r = await fetch(API + id + '/live', { headers: { 'user-agent': 'filas-parques (GitHub Actions)' } });
+      const r = await fetch(API + id + '/' + rota, { headers: { 'user-agent': 'filas-parques (GitHub Actions)' } });
       if (r.ok) return await r.json();
       console.warn(`Tentativa ${t}: HTTP ${r.status}`);
     } catch (e) { console.warn(`Tentativa ${t}: ${e.message}`); }
@@ -45,7 +50,67 @@ const lerJson = async (arq, padrao) => { try { return JSON.parse(await readFile(
 const agora = process.env.FILAS_AGORA ? new Date(process.env.FILAS_AGORA) : new Date();
 const o = orlando(agora);
 
-const resultados = await Promise.allSettled(DESTINOS.map(buscar));
+// ---------- Horários do dia e janelas da manhã ----------
+const MIN = 60000;
+const ANTES = 15 * MIN;       // começa a ler rápido 15 min antes da entrada antecipada
+const PRIMEIRA_HORA = 60 * MIN; // e segue rápido até 1 h depois da abertura oficial
+const RAPIDO = 300, NORMAL = 780; // segundos de espera entre rodadas (o ThemeParks.wiki atualiza a cada ~5 min)
+
+// Disney: "Early Entry" vem como TICKETED_EVENT; Universal: "Early Park Admission" vem como EXTRA_HOURS.
+// Só conta o que termina na abertura oficial (descarta horário estendido da noite e festas pagas).
+function horarioDoDia(sched) {
+  const doDia = (sched.schedule || []).filter(x => x.date === o.data);
+  const oper = doDia.filter(x => x.type === 'OPERATING').sort((a, b) => a.openingTime.localeCompare(b.openingTime))[0];
+  if (!oper) return null;
+  const abre = new Date(oper.openingTime);
+  const cedo = doDia.filter(x => (x.type === 'EXTRA_HOURS' || x.type === 'TICKETED_EVENT')
+      && !/party|after|evening|noite|celebration/i.test(x.description || '')
+      && new Date(x.openingTime) < abre && Math.abs(new Date(x.closingTime) - abre) <= 30 * MIN)
+    .sort((a, b) => a.openingTime.localeCompare(b.openingTime))[0];
+  return { nome: sched.name, antecipada: cedo ? cedo.openingTime : null, tipo: cedo ? (cedo.description || cedo.type) : null,
+    abertura: oper.openingTime, fechamento: oper.closingTime };
+}
+async function lerHorarios() {
+  const arq = `${PASTA}/horarios/${o.data}.json`;
+  const h = await lerJson(arq, { data: o.data, buscado: null, parques: {} });
+  const faltam = [...PARQUES].filter(id => !(id in h.parques));
+  if (!faltam.length || (h.buscado && agora - new Date(h.buscado) < 60 * MIN)) return h; // completo, ou tentou há menos de 1 h
+  const res = await Promise.allSettled(faltam.map(id => buscar(id, 'schedule')));
+  res.forEach((r, i) => { if (r.status === 'fulfilled') h.parques[faltam[i]] = horarioDoDia(r.value); else console.warn('Horário não veio:', faltam[i]); });
+  h.buscado = agora.toISOString();
+  await mkdir(`${PASTA}/horarios`, { recursive: true });
+  await writeFile(arq, JSON.stringify(h, null, 1));
+  return h;
+}
+let horarios = { parques: {} };
+try { horarios = await lerHorarios(); } catch (e) { console.warn('Sem horários hoje:', e.message); }
+
+// Fase de um parque agora: "antecipada" (entrada antecipada), "abertura" (1ª hora após abrir) ou null
+function fase(parque) {
+  const h = horarios.parques[parque];
+  if (!h) return null;
+  const abre = new Date(h.abertura);
+  if (h.antecipada && agora >= new Date(h.antecipada) && agora < abre) return 'antecipada';
+  if (agora >= abre && agora - abre < PRIMEIRA_HORA) return 'abertura';
+  return null;
+}
+// Quantos segundos esperar até a próxima rodada: rápido nas janelas da manhã; e, se uma janela começa
+// antes da próxima rodada normal, acorda na hora em que ela começa.
+function proximaEspera() {
+  let seg = NORMAL;
+  for (const h of Object.values(horarios.parques)) {
+    if (!h) continue;
+    const ini = new Date(h.antecipada || h.abertura) - ANTES, fim = +new Date(h.abertura) + PRIMEIRA_HORA;
+    if (agora >= ini && agora < fim) return RAPIDO;
+    if (ini > agora) seg = Math.min(seg, Math.max(60, Math.round((ini - agora) / 1000)));
+  }
+  return seg;
+}
+const esperaSeg = proximaEspera();
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `espera=${esperaSeg}\n`);
+console.log(`Próxima rodada em ${esperaSeg} s.`);
+
+const resultados = await Promise.allSettled(DESTINOS.map(id => buscar(id)));
 const ok = resultados.filter(r => r.status === 'fulfilled').map(r => r.value);
 if (!ok.length) { console.error('Nenhum destino respondeu.'); process.exit(1); }
 
@@ -77,6 +142,15 @@ const csv = `${PASTA}/raw/${o.data}.csv`;
 if (!existsSync(csv)) await writeFile(csv, 'hora,atracao_id,espera\n');
 await appendFile(csv, comFila.map(i => `${o.hhmm},${i.id},${i.espera}`).join('\n') + '\n');
 
+// Leituras da manhã, marcadas por fase
+const manha = comFila.map(i => [i, fase(i.parque)]).filter(([, f]) => f);
+if (manha.length) {
+  await mkdir(`${PASTA}/manha`, { recursive: true });
+  const arqM = `${PASTA}/manha/${o.data}.csv`;
+  if (!existsSync(arqM)) await writeFile(arqM, 'hora,fase,atracao_id,espera\n');
+  await appendFile(arqM, manha.map(([i, f]) => `${o.hhmm},${f},${i.id},${i.espera}`).join('\n') + '\n');
+}
+
 const atracoes = await lerJson(`${PASTA}/atracoes.json`, {});
 for (const i of itens) atracoes[i.id] = { nome: i.nome, parque: i.parque };
 await writeFile(`${PASTA}/atracoes.json`, JSON.stringify(atracoes, null, 1));
@@ -91,4 +165,4 @@ if (!st.datas.includes(o.data)) st.datas.push(o.data);
 st.atualizado = agora.toISOString();
 await writeFile(`${PASTA}/stats.json`, JSON.stringify(st));
 
-console.log(`${o.data} ${o.hhmm} (Orlando): ${comFila.length} atrações com fila gravadas de ${itens.length} lidas.`);
+console.log(`${o.data} ${o.hhmm} (Orlando): ${comFila.length} atrações com fila gravadas de ${itens.length} lidas` + (manha.length ? ` (${manha.length} na janela da manhã).` : '.'));
